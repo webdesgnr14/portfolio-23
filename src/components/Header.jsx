@@ -157,24 +157,19 @@ export const Header = () => {
 				height + 'px'
 			);
 		}
-		// navData is listed so this retries once the header actually mounts
-		// (it renders nothing until the primary-nav fetch resolves).
 	}, [navData]);
 
 	React.useLayoutEffect(() => {
 		if (!isHome) {
 			fadeInHeader();
 		}
-		// navData is listed so this retries once the header actually mounts
-		// (it renders nothing until the primary-nav fetch resolves), since
-		// isHome alone never changes again during a single page visit.
 	}, [isHome, navData, fadeInHeader]);
 
 	React.useLayoutEffect(() => {
 		if (isHome && heroLoaded.isLoaded) {
 			fadeInHeader();
 		}
-	}, [isHome, heroLoaded, fadeInHeader]);
+	}, [isHome, navData, heroLoaded, fadeInHeader]);
 
 	React.useEffect(() => {
 		if (headerRef.current) {

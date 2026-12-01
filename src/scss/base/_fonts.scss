@@ -1,5 +1,7 @@
 // removed assets import for Vite font url compatibility
-@import url('https://fonts.googleapis.com/css2?family=Bilbo+Swash+Caps&family=Gentium+Book+Basic&family=Lato:wght@300&family=Encode+Sans:wght@300&family=Bitter:wght@700&family=Raleway:wght@400;700&family=Oswald:wght@700&family=Oxygen:wght@300&family=Roboto:wght@300;400&family=Open+Sans&display=swap');
+// Google Fonts is loaded non-blocking via a preload+swap <link> in
+// header.php instead of an @import here - @import inside this stylesheet
+// would be a second render-blocking hop behind the stylesheet itself.
 
 @font-face {
 	font-family: 'Gontserrat Light';

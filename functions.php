@@ -10,6 +10,9 @@
  */
 
 require_once get_template_directory() . '/inc/security.php';
+require_once get_template_directory() . '/inc/spa-routing.php';
+require_once get_template_directory() . '/inc/hero-preload.php';
+require_once get_template_directory() . '/inc/fonts.php';
 
 // Add Theme Supports.
 add_theme_support( 'post-thumbnails' );
@@ -26,6 +29,7 @@ add_theme_support( 'title-tag' );
 
 // Add Image Sizes.
 add_image_size( 'projects-thumb', 527, 360, true );
+add_image_size( 'project-card', 688, 688, true );
 
 // Disable image scaling.
 add_filter( 'big_image_size_threshold', '__return_false' );
@@ -99,20 +103,72 @@ function portfolio_twenty_three_scripts() {
 		wp_enqueue_script( 'appBundle', 'http://localhost:5173/src/index.js', array(), null, true );
     // phpcs:enable WordPress.WP.EnqueuedResourceParameters.MissingVersion
 	} else {
-		$manifest_path = get_theme_file_path( '/build/.vite/manifest.json' );
-		$version       = portfolio_twenty_three_version( get_template_directory() . '/build/appbundle.js' );
+		$manifest = portfolio_twenty_three_get_manifest();
+		$entry    = $manifest['src/index.js'] ?? null;
 
-		if ( file_exists( $manifest_path ) ) {
-      // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-			$manifest = json_decode( file_get_contents( $manifest_path ), true );
+		if ( ! $entry ) {
+			if ( $manifest ) {
+				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- intentional: without this, a manifest missing its entry point fails silently (no script/style tags) instead of showing up in the server's error log.
+				error_log( 'Portfolio23: Vite manifest has no entry for src/index.js - site is serving no JS/CSS until the build is fixed.' );
+			}
+			return;
+		}
 
-			$js_file = $manifest['src/index.js']['file'];
-			wp_enqueue_script( 'appBundle', get_theme_file_uri( '/build/' . $js_file ), array(), $version, true );
-			wp_enqueue_style( 'appCSS', get_theme_file_uri( '/build/app.css' ), array(), $version, 'all' );
+		$version = portfolio_twenty_three_version( get_template_directory() . '/build/' . $entry['file'] );
+
+		// Always-loaded entry bundle: the App shell (Header/Footer/Cursor/
+		// StaticBg/AppTransition) plus global.scss. No `?ver=` here - its
+		// filename is already content-hashed, and lazy route chunks import
+		// it by bare relative path (no query string); a `?ver=` added only
+		// on this enqueue would make the browser treat the two references
+		// as different module URLs and execute this file twice.
+		// phpcs:disable WordPress.WP.EnqueuedResourceParameters.MissingVersion
+		wp_enqueue_script( 'appBundle', get_theme_file_uri( '/build/' . $entry['file'] ), array(), null, true );
+		// phpcs:enable WordPress.WP.EnqueuedResourceParameters.MissingVersion
+
+		foreach ( $entry['css'] ?? array() as $css_file ) {
+			wp_enqueue_style( 'portfolio23-global', get_theme_file_uri( '/build/' . $css_file ), array(), $version, 'all' );
+		}
+
+		// The current route's own CSS chunk, enqueued directly so it's
+		// present on first paint (no flash of unstyled content) - its JS
+		// chunk is handled separately via a modulepreload hint, see below.
+		$route_key = portfolio_twenty_three_current_route_manifest_key();
+		$route     = $route_key ? ( $manifest[ $route_key ] ?? null ) : null;
+
+		if ( $route ) {
+			foreach ( $route['css'] ?? array() as $index => $css_file ) {
+				wp_enqueue_style( 'portfolio23-route-' . $index, get_theme_file_uri( '/build/' . $css_file ), array( 'portfolio23-global' ), $version, 'all' );
+			}
 		}
 	}
 }
 add_action( 'wp_enqueue_scripts', 'portfolio_twenty_three_scripts' );
+
+/**
+ * Preload the current route's JS chunk so the browser starts fetching it
+ * alongside the main bundle, instead of waiting for React to mount and the
+ * matching React.lazy()/import() to be discovered at runtime.
+ */
+function portfolio_twenty_three_preload_route_chunk() {
+	if ( is_vite_running() ) {
+		return;
+	}
+
+	$manifest  = portfolio_twenty_three_get_manifest();
+	$route_key = portfolio_twenty_three_current_route_manifest_key();
+	$route     = ( $manifest && $route_key ) ? ( $manifest[ $route_key ] ?? null ) : null;
+
+	if ( ! $route ) {
+		return;
+	}
+
+	printf(
+		'<link rel="modulepreload" crossorigin href="%s">' . "\n",
+		esc_url( get_theme_file_uri( '/build/' . $route['file'] ) )
+	);
+}
+add_action( 'wp_head', 'portfolio_twenty_three_preload_route_chunk', 1 );
 
 /**
  * Add type="module" attribute to Vite scripts.
@@ -123,11 +179,18 @@ add_action( 'wp_enqueue_scripts', 'portfolio_twenty_three_scripts' );
  * @return string The modified script tag.
  */
 function add_module_type_attribute( $tag, $handle, $src ) {
-	if ( in_array( $handle, array( 'vite-client', 'vite-refresh', 'appBundle' ), true ) ) {
-    // phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedScript
-		return '<script type="module" src="' . esc_url( $src ) . '"></script>';
+	if ( ! in_array( $handle, array( 'vite-client', 'vite-refresh', 'appBundle' ), true ) ) {
+		return $tag;
 	}
-	return $tag;
+
+	// $tag also contains this handle's before/after inline scripts (e.g. from
+	// wp_add_inline_script()), so only the <script src="..."> for $src itself
+	// gets replaced here - everything else in $tag is left as-is.
+	$pattern = '#<script\b[^>]*\bsrc=([\'"])' . preg_quote( $src, '#' ) . '\1[^>]*></script>#';
+	// phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedScript
+	$replacement = '<script type="module" src="' . esc_url( $src ) . '"></script>';
+
+	return preg_replace( $pattern, $replacement, $tag, 1 );
 }
 add_filter( 'script_loader_tag', 'add_module_type_attribute', 10, 3 );
 

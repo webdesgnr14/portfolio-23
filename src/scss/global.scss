@@ -1,0 +1,12 @@
+// Always-loaded styles: resets, fonts, and components that are mounted
+// on every route (Header, Footer, Cursor, StaticBg, AppTransition).
+// Route-specific styles live in src/scss/pages/*.scss and are imported
+// directly by each lazy-loaded page component instead of here.
+@use 'base/base';
+@use 'base/fonts';
+
+@use 'components/header';
+@use 'components/staticBg';
+@use 'components/cursor';
+@use 'components/app-transition';
+@use 'components/footer';

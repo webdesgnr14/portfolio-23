@@ -1,4 +1,5 @@
 import * as React from 'react';
+import '@styles/pages/_project.scss';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/dist/ScrollTrigger';
 import useAPI from '../hooks/useApi';

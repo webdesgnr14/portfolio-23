@@ -1,4 +1,5 @@
 import * as React from "react";
+import '@styles/pages/_four-oh-four.scss';
 import { HoverElement } from "../components/HoverElement";
 import { CursorContext } from "../context/CursorContextProvider";
 import { LoadingContext } from "../context/LoadingContextProvider";

@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter as Router, } from "react-router-dom";
 import { App } from "./components/App";
 
-import '@styles/app.scss';
+import '@styles/global.scss';
 
 const container = document.getElementById('react-app');
 

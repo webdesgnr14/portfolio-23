@@ -76,7 +76,7 @@ export const ProjectCard = ({ project, i }) => {
 		>
 			{project.image && (
 				<div className="featured--project--image" ref={imageRef}>
-					<Image id={project.image} />
+					<Image id={project.image} size="project-card" />
 					{project?.button?.url && (
 						<HoverElement
 							className="abs-link"

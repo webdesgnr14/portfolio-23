@@ -1,4 +1,5 @@
 import * as React from 'react';
+import '@styles/pages/_home.scss';
 import useAPI from '../hooks/useApi';
 import { Hero } from '../components/Hero';
 import { About } from '../components/About';

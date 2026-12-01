@@ -23,18 +23,23 @@ export default defineConfig(({ mode }) => ({
   build: {
     outDir: 'build',
     emptyOutDir: true,
-    cssCodeSplit: false,
+    cssCodeSplit: true,
     manifest: true,
     sourcemap: false,
     minify: true,
-    lib: {
-      entry: path.resolve(import.meta.dirname, 'src/index.js'),
-      name: 'AppBundle',
-      formats: ['iife'],
-      fileName: (format) => {
-        if(format === 'iife') return `appbundle.js`;
+    rollupOptions: {
+      input: path.resolve(import.meta.dirname, 'src/index.js'),
+      output: {
+        entryFileNames: 'appbundle-[hash].js',
+        chunkFileNames: 'assets/[name]-[hash].js',
+        assetFileNames: 'assets/[name]-[hash][extname]',
+        // See docs/architecture.md - keeps React and react-router single shared module instances across chunks.
+        manualChunks(id) {
+          if (/node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/.test(id)) {
+            return 'vendor-react';
+          }
+        },
       },
-      cssFileName: `app`,
     },
   },
   oxc: {
