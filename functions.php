@@ -107,6 +107,10 @@ function portfolio_twenty_three_scripts() {
 		$entry    = $manifest['src/index.js'] ?? null;
 
 		if ( ! $entry ) {
+			if ( $manifest ) {
+				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- intentional: without this, a manifest missing its entry point fails silently (no script/style tags) instead of showing up in the server's error log.
+				error_log( 'Portfolio23: Vite manifest has no entry for src/index.js - site is serving no JS/CSS until the build is fixed.' );
+			}
 			return;
 		}
 

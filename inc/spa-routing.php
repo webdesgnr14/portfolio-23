@@ -54,11 +54,18 @@ function portfolio_twenty_three_get_manifest() {
 	$manifest_path = get_theme_file_path( '/build/.vite/manifest.json' );
 
 	if ( ! file_exists( $manifest_path ) ) {
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- intentional: without this, a missing build output fails silently (no script/style tags, no visible error) instead of showing up in the server's error log.
+		error_log( 'Portfolio23: Vite manifest not found at ' . $manifest_path . ' - site is serving no JS/CSS until the theme is built.' );
 		return null;
 	}
 
 	// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 	$manifest = json_decode( file_get_contents( $manifest_path ), true );
+
+	if ( null === $manifest ) {
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- see note above.
+		error_log( 'Portfolio23: Vite manifest at ' . $manifest_path . ' exists but failed to decode as JSON - site is serving no JS/CSS until the build is fixed.' );
+	}
 
 	return $manifest;
 }
