@@ -3,6 +3,16 @@ import { CursorContext } from '../context/CursorContextProvider';
 import { HoverElement } from './HoverElement';
 import gsap from 'gsap';
 
+function buildSrcSet(image) {
+	const sizes = image?.media_details?.sizes;
+	if (!sizes) return undefined;
+
+	return Object.values(sizes)
+		.filter((size) => size?.source_url && size?.width)
+		.map((size) => size.source_url + ' ' + size.width + 'w')
+		.join(', ') || undefined;
+}
+
 const ActiveImage = ({
 	image,
 	activeSlide,
@@ -138,6 +148,10 @@ export const ImageGrid = ({ data }) => {
 									<img
 										ref={(el) => (imageRefs.current[i] = el)}
 										src={image?.source_url}
+										srcSet={i === 0 ? buildSrcSet(image) : undefined}
+										sizes={i === 0 ? '100vw' : undefined}
+										fetchPriority={i === 0 ? 'high' : undefined}
+										loading={i === 0 ? 'eager' : undefined}
 										width={image?.media_details?.width}
 										height={image?.media_details?.height}
 										alt={image?.alt_text}

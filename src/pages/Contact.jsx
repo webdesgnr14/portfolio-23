@@ -1,4 +1,5 @@
 import * as React from 'react';
+import '@styles/pages/_contact.scss';
 import useAPI from '../hooks/useApi';
 import { LoadingContext } from '../context/LoadingContextProvider';
 import { ContactForm } from '../components/ContactForm';

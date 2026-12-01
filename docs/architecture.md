@@ -44,6 +44,7 @@ package.json         # Node dependencies, scripts, engines
 - Why React for the theme?
 - Data flow between WP & frontend
 - Where to document new infra? (Update here!)
+- **Per-route JS/CSS code splitting.** `Home`/`Contact`/`Project`/`FourOhFour` are each `React.lazy()`-loaded and import their own page-scoped SCSS (`src/scss/pages/_*.scss`); always-mounted chrome (Header/Footer/Cursor/StaticBg/AppTransition) and its styles live in `src/scss/global.scss`. `functions.php` reads the Vite manifest and enqueues the current route's JS/CSS chunk based on server-side route detection in `inc/spa-routing.php`, shared with the hero-preload logic in `inc/hero-preload.php`. `vite.config.js`'s `manualChunks` pins `react`/`react-dom`/`react-router`/`react-router-dom`/`scheduler` to one dedicated chunk so every chunk shares single module instances of both - required for `Context.Provider` values set in the app shell (including react-router's own internal context, e.g. `useLocation()`) to reach `useContext()` calls inside the lazy route chunks.
 
 ## References
 - [WordPress Theme Developer Handbook](https://developer.wordpress.org/themes/)
